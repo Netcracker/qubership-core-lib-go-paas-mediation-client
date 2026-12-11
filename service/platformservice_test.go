@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,59 @@ import (
 	"github.com/netcracker/qubership-core-lib-go/v3/serviceloader"
 	"github.com/stretchr/testify/require"
 )
+
+const testKubeConfigForInit = `apiVersion: v1
+clusters:
+- cluster:
+    server: https://127.0.0.1:6443
+  name: test-cluster
+contexts:
+- context:
+    cluster: test-cluster
+    user: test-user
+  name: test-context
+current-context: test-context
+kind: Config
+preferences: {}
+users:
+- name: test-user
+  user:
+    token: test-token
+`
+
+func TestInitLocalClient(t *testing.T) {
+	r := require.New(t)
+
+	fakeHome := t.TempDir()
+	kubeconfigFile := filepath.Join(fakeHome, ".kube", "config")
+	r.NoError(os.MkdirAll(filepath.Dir(kubeconfigFile), 0o755))
+	r.NoError(os.WriteFile(kubeconfigFile, []byte(testKubeConfigForInit), 0o600))
+	t.Setenv("HOME", fakeHome)
+	t.Setenv("USERPROFILE", fakeHome)
+	t.Setenv("KUBECONFIG", kubeconfigFile)
+	prepareEnv("kubernetes")
+	defer cleanUpEnv()
+
+	api, err := initLocalClient()
+	r.NoError(err)
+	r.NotNil(api)
+	r.NotNil(api.KubernetesInterface)
+	r.NotNil(api.CertmanagerInterface)
+	r.NotNil(api.GatewayInterface)
+	r.NotNil(api.DynamicInterface)
+}
+
+func TestInitInClusterClient_NotAvailable(t *testing.T) {
+	r := require.New(t)
+	// force the in-cluster lookup to fail even if the tests run inside a cluster
+	t.Setenv("KUBERNETES_SERVICE_HOST", "")
+	t.Setenv("KUBERNETES_SERVICE_PORT", "")
+	prepareEnv("kubernetes")
+	defer cleanUpEnv()
+
+	_, err := initInClusterClient()
+	r.Error(err)
+}
 
 func init() {
 	serviceloader.Register(1, &security.DummyToken{})
