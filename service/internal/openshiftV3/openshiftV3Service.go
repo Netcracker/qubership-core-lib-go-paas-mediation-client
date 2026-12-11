@@ -40,16 +40,27 @@ type OpenshiftV3Client struct {
 
 // We use isLocal flag for convenient development and fast bug fix. I don't recommend to remove this option, because it does no harm.
 func GetKubeConfig(isLocal bool) (*rest.Config, error) {
+	var (
+		config *rest.Config
+		err    error
+	)
 	if isLocal {
 		logger.Debug("Run in outside mode and get kube config from home directory")
 		clientConfig := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 			clientcmd.NewDefaultClientConfigLoadingRules(),
 			&clientcmd.ConfigOverrides{},
 		)
-		return clientConfig.ClientConfig()
+		config, err = clientConfig.ClientConfig()
+	} else {
+		logger.Debug("Run in inside pod mode")
+		config, err = rest.InClusterConfig()
 	}
-	logger.Debug("Run in inside pod mode")
-	return rest.InClusterConfig()
+	if err != nil {
+		return nil, err
+	}
+	config.QPS = 50
+	config.Burst = 100
+	return config, nil
 }
 
 func NewOpenshiftV3Client(routeV1Client routev1client.RouteV1Interface,

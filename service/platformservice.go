@@ -279,6 +279,8 @@ func initLocalClient() (*backend.KubernetesApi, error) {
 	if err != nil {
 		return nil, err
 	}
+	config.QPS = 50
+	config.Burst = 100
 	// create the kubernetes client
 	kubernetesClient, err := k8s.NewForConfig(config)
 	if err != nil {
@@ -312,6 +314,8 @@ func initInClusterClient() (*backend.KubernetesApi, error) {
 	if err != nil {
 		return nil, err
 	}
+	config.QPS = 50
+	config.Burst = 100
 
 	// create the kubernetes client
 	kubernetesClient, err := k8s.NewForConfig(config)
