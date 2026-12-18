@@ -7,9 +7,9 @@ require (
 	github.com/dgraph-io/ristretto/v2 v2.4.2
 	github.com/fasthttp/websocket v1.5.12
 	github.com/golang/mock v1.6.0
-	github.com/netcracker/qubership-core-lib-go-bg-state-monitor/v2 v2.8.1
-	github.com/netcracker/qubership-core-lib-go-rest-utils/v2 v2.13.0
-	github.com/netcracker/qubership-core-lib-go/v3 v3.16.1
+	github.com/netcracker/qubership-core-lib-go-bg-state-monitor/v2 v2.8.2
+	github.com/netcracker/qubership-core-lib-go-rest-utils/v2 v2.13.1
+	github.com/netcracker/qubership-core-lib-go/v3 v3.16.2
 	github.com/openshift/api v0.0.0-20261217231624-38395b121464
 	github.com/openshift/client-go v0.0.0-20261216162715-8f0f78473d9b
 	github.com/smarty/assertions v1.16.0
