@@ -444,11 +444,13 @@ func buildHTTPRouteRule(route Route, annotations map[string]string) gatewayv1.HT
 func buildSessionPersistence(annotations map[string]string) *gatewayv1.SessionPersistence {
 	persistenceType := gatewayv1.CookieBasedSessionPersistence
 	sessionPersistence := &gatewayv1.SessionPersistence{
-		Type: &persistenceType,
+		Type:   &persistenceType,
+		Cookie: &gatewayv1.CookieConfig{},
 	}
 
 	if cookieName := annotations["nginx.ingress.kubernetes.io/session-cookie-name"]; cookieName != "" {
-		sessionPersistence.SessionName = &cookieName
+		name := gatewayv1.CookieName(cookieName)
+		sessionPersistence.Cookie.Name = &name
 	}
 
 	if maxAge := annotations["nginx.ingress.kubernetes.io/session-cookie-max-age"]; maxAge != "" {

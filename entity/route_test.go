@@ -488,7 +488,7 @@ func TestToHTTPRoute_WithSessionAffinity(t *testing.T) {
 	httpRoute := route.ToHTTPRoute("gateway-system", "default-external-gateway")
 
 	assert.NotNil(t, httpRoute.Spec.Rules[0].SessionPersistence)
-	assert.Equal(t, "my-cookie", *httpRoute.Spec.Rules[0].SessionPersistence.SessionName)
+	assert.Equal(t, gatewayv1.CookieName("my-cookie"), *httpRoute.Spec.Rules[0].SessionPersistence.Cookie.Name)
 	assert.Equal(t, "3600s", string(*httpRoute.Spec.Rules[0].SessionPersistence.AbsoluteTimeout))
 }
 
@@ -1015,7 +1015,7 @@ func TestBuildSessionPersistence(t *testing.T) {
 	sessionPersistence := buildSessionPersistence(annotations)
 
 	assert.NotNil(t, sessionPersistence)
-	assert.Equal(t, "test-cookie", *sessionPersistence.SessionName)
+	assert.Equal(t, gatewayv1.CookieName("test-cookie"), *sessionPersistence.Cookie.Name)
 	assert.Equal(t, "7200s", string(*sessionPersistence.AbsoluteTimeout))
 }
 
