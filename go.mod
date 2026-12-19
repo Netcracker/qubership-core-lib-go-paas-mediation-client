@@ -10,8 +10,8 @@ require (
 	github.com/netcracker/qubership-core-lib-go-bg-state-monitor/v2 v2.8.2
 	github.com/netcracker/qubership-core-lib-go-rest-utils/v2 v2.13.1
 	github.com/netcracker/qubership-core-lib-go/v3 v3.16.2
-	github.com/openshift/api v0.0.0-20261217231624-38395b121464
-	github.com/openshift/client-go v0.0.0-20261216162715-8f0f78473d9b
+	github.com/openshift/api v0.0.0-20261218162120-4e7beddeee61
+	github.com/openshift/client-go v0.0.0-20261218164314-e5b10d028de2
 	github.com/smarty/assertions v1.16.0
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/mock v0.6.0
