@@ -20,6 +20,7 @@ func (os *OpenshiftV3Client) GetRoute(ctx context.Context, resourceName string, 
 }
 
 func (os *OpenshiftV3Client) GetRouteList(ctx context.Context, namespace string, filter filter.Meta) ([]entity.Route, error) {
+	logger.Debug("Calling OpenShift routelist list start")
 	result, err := os.Kubernetes.GetRouteList(ctx, namespace, filter)
 	if err != nil {
 		return nil, err
@@ -37,5 +38,6 @@ func (os *OpenshiftV3Client) GetRouteList(ctx context.Context, namespace string,
 	if err != nil {
 		return nil, err
 	}
+	logger.Debug("Calling OpenShift routelist list end")
 	return append(result, result2...), nil
 }

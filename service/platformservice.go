@@ -276,6 +276,7 @@ func initLocalClient() (*backend.KubernetesApi, error) {
 	defaultKubeConfigPath := filepath.Join(homeDir(), ".kube", "config")
 	kubeConfigPath := configloader.GetOrDefaultString("kubeconfig", defaultKubeConfigPath)
 	config, err := clientcmd.BuildConfigFromFlags("", kubeConfigPath)
+	config, err = openshiftV3.WithK8sClientRateLimits(config, err)
 	if err != nil {
 		return nil, err
 	}
@@ -309,8 +310,9 @@ func initLocalClient() (*backend.KubernetesApi, error) {
 func initInClusterClient() (*backend.KubernetesApi, error) {
 	// creates the in-cluster config
 	config, err := rest.InClusterConfig()
+	config, err = openshiftV3.WithK8sClientRateLimits(config, err)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to load in-cluster config: %w", err)
 	}
 
 	// create the kubernetes client
