@@ -46,19 +46,10 @@ func GetKubeConfig(isLocal bool) (*rest.Config, error) {
 			clientcmd.NewDefaultClientConfigLoadingRules(),
 			&clientcmd.ConfigOverrides{},
 		)
-		return WithK8sClientRateLimits(clientConfig.ClientConfig())
+		return clientConfig.ClientConfig()
 	}
 	logger.Debug("Run in inside pod mode")
-	return WithK8sClientRateLimits(rest.InClusterConfig())
-}
-
-func WithK8sClientRateLimits(config *rest.Config, err error) (*rest.Config, error) {
-	if err != nil {
-		return nil, err
-	}
-	config.QPS = 50
-	config.Burst = 100
-	return config, nil
+	return rest.InClusterConfig()
 }
 
 func NewOpenshiftV3Client(routeV1Client routev1client.RouteV1Interface,

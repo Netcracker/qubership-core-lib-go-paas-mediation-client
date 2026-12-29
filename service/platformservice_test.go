@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,7 @@ import (
 	"github.com/netcracker/qubership-core-lib-go/v3/security"
 	"github.com/netcracker/qubership-core-lib-go/v3/serviceloader"
 	"github.com/stretchr/testify/require"
+	"k8s.io/client-go/rest"
 )
 
 const testKubeConfigForInit = `apiVersion: v1
@@ -57,6 +59,20 @@ func TestInitLocalClient(t *testing.T) {
 	r.NotNil(api.CertmanagerInterface)
 	r.NotNil(api.GatewayInterface)
 	r.NotNil(api.DynamicInterface)
+
+	// Assert the client-side rate limits (QPS=50, Burst=100) are applied to the created client.
+	rateLimiter := api.CoreV1().RESTClient().GetRateLimiter()
+	r.NotNil(rateLimiter)
+	// With Burst=100 nearly the first 100 immediate TryAccept calls succeed, while with the
+	// client-go defaults (QPS=5, Burst=10) only ~10 would, so the check fails if the
+	// rate limits are not applied on the init path.
+	accepted := 0
+	for i := 0; i < 150; i++ {
+		if rateLimiter.TryAccept() {
+			accepted++
+		}
+	}
+	r.Greater(accepted, 50)
 }
 
 func TestInitInClusterClient_NotAvailable(t *testing.T) {
@@ -69,6 +85,20 @@ func TestInitInClusterClient_NotAvailable(t *testing.T) {
 
 	_, err := initInClusterClient()
 	r.Error(err)
+}
+
+func TestWithK8sClientRateLimits(t *testing.T) {
+	r := require.New(t)
+
+	config, err := WithK8sClientRateLimits(&rest.Config{}, nil)
+	r.NoError(err)
+	r.Equal(float32(50), config.QPS)
+	r.Equal(100, config.Burst)
+
+	expectedErr := errors.New("test error")
+	config, err = WithK8sClientRateLimits(nil, expectedErr)
+	r.Nil(config)
+	r.ErrorIs(err, expectedErr)
 }
 
 func init() {

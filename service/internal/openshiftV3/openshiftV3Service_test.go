@@ -43,8 +43,6 @@ func TestGetKubeConfig_Local(t *testing.T) {
 	config, err := GetKubeConfig(true)
 	r.NoError(err)
 	r.Equal("https://127.0.0.1:6443", config.Host)
-	r.Equal(float32(50), config.QPS)
-	r.Equal(100, config.Burst)
 }
 
 func TestGetKubeConfig_InCluster_NotAvailable(t *testing.T) {

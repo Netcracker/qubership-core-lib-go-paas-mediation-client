@@ -236,6 +236,7 @@ func initOpenshiftClient(kubernetesClient *kubernetes.Kubernetes,
 	logger.Info("Start init openshift client")
 	if openshiftBackendClient == nil {
 		config, err := openshiftV3.GetKubeConfig(isLocal)
+		config, err = WithK8sClientRateLimits(config, err)
 		if err != nil {
 			return nil, err
 		}
@@ -272,11 +273,24 @@ func homeDir() string {
 	return os.Getenv("USERPROFILE") // windows
 }
 
+// WithK8sClientRateLimits raises the client-side rate limits above the client-go defaults (QPS 5, Burst 10,
+// see https://github.com/kubernetes/client-go/blob/v0.31.1/rest/config.go) to QPS 50 / Burst 100,
+// so paas-mediation list/watch requests are not throttled during resync/rolling restarts.
+// Burst must be > 0 when QPS > 0, otherwise kubernetes.NewForConfigAndClient rejects the config.
+func WithK8sClientRateLimits(config *rest.Config, err error) (*rest.Config, error) {
+	if err != nil {
+		return nil, err
+	}
+	config.QPS = 50
+	config.Burst = 100
+	return config, nil
+}
+
 func initLocalClient() (*backend.KubernetesApi, error) {
 	defaultKubeConfigPath := filepath.Join(homeDir(), ".kube", "config")
 	kubeConfigPath := configloader.GetOrDefaultString("kubeconfig", defaultKubeConfigPath)
 	config, err := clientcmd.BuildConfigFromFlags("", kubeConfigPath)
-	config, err = openshiftV3.WithK8sClientRateLimits(config, err)
+	config, err = WithK8sClientRateLimits(config, err)
 	if err != nil {
 		return nil, err
 	}
@@ -310,7 +324,7 @@ func initLocalClient() (*backend.KubernetesApi, error) {
 func initInClusterClient() (*backend.KubernetesApi, error) {
 	// creates the in-cluster config
 	config, err := rest.InClusterConfig()
-	config, err = openshiftV3.WithK8sClientRateLimits(config, err)
+	config, err = WithK8sClientRateLimits(config, err)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load in-cluster config: %w", err)
 	}

@@ -20,7 +20,6 @@ func (os *OpenshiftV3Client) GetDeployment(ctx context.Context, resourceName str
 }
 
 func (os *OpenshiftV3Client) GetDeploymentList(ctx context.Context, namespace string, filter filter.Meta) ([]entity.Deployment, error) {
-	logger.Debug("Calling OpenShift deployment list start")
 	result, err := os.Kubernetes.GetDeploymentList(ctx, namespace, filter)
 	if err != nil {
 		return nil, err
@@ -36,6 +35,5 @@ func (os *OpenshiftV3Client) GetDeploymentList(ctx context.Context, namespace st
 	if err != nil {
 		return nil, err
 	}
-	logger.Debug("Calling OpenShift deployment list end")
 	return append(result, result2...), nil
 }
