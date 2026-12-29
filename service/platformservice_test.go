@@ -90,13 +90,13 @@ func TestInitInClusterClient_NotAvailable(t *testing.T) {
 func TestWithK8sClientRateLimits(t *testing.T) {
 	r := require.New(t)
 
-	config, err := WithK8sClientRateLimits(&rest.Config{}, nil)
+	config, err := withK8sClientRateLimits(&rest.Config{}, nil)
 	r.NoError(err)
 	r.Equal(float32(50), config.QPS)
 	r.Equal(100, config.Burst)
 
 	expectedErr := errors.New("test error")
-	config, err = WithK8sClientRateLimits(nil, expectedErr)
+	config, err = withK8sClientRateLimits(nil, expectedErr)
 	r.Nil(config)
 	r.ErrorIs(err, expectedErr)
 }
