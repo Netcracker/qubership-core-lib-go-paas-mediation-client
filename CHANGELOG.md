@@ -1,3 +1,8 @@
+## Unreleased
+
+### Changed
+- Raised client-side Kubernetes rate limits from the client-go defaults (QPS 5 / Burst 10) to QPS 50 / Burst 100 on all client init paths (`initLocalClient`, `initInClusterClient`, `initOpenshiftClient`), to prevent throttling of paas-mediation list/watch requests during resync/rolling restarts.
+
 ## 8.10.0 — Gateway API HTTPRoute timeouts
 
 ### Added

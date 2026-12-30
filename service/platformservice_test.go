@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +17,89 @@ import (
 	"github.com/netcracker/qubership-core-lib-go/v3/security"
 	"github.com/netcracker/qubership-core-lib-go/v3/serviceloader"
 	"github.com/stretchr/testify/require"
+	"k8s.io/client-go/rest"
 )
+
+const testKubeConfigForInit = `apiVersion: v1
+clusters:
+- cluster:
+    server: https://127.0.0.1:6443
+  name: test-cluster
+contexts:
+- context:
+    cluster: test-cluster
+    user: test-user
+  name: test-context
+current-context: test-context
+kind: Config
+preferences: {}
+users:
+- name: test-user
+  user:
+    token: test-token
+`
+
+func TestInitLocalClient(t *testing.T) {
+	r := require.New(t)
+
+	fakeHome := t.TempDir()
+	kubeconfigFile := filepath.Join(fakeHome, ".kube", "config")
+	r.NoError(os.MkdirAll(filepath.Dir(kubeconfigFile), 0o755))
+	r.NoError(os.WriteFile(kubeconfigFile, []byte(testKubeConfigForInit), 0o600))
+	t.Setenv("HOME", fakeHome)
+	t.Setenv("USERPROFILE", fakeHome)
+	t.Setenv("KUBECONFIG", kubeconfigFile)
+	prepareEnv("kubernetes")
+	defer cleanUpEnv()
+
+	api, err := initLocalClient()
+	r.NoError(err)
+	r.NotNil(api)
+	r.NotNil(api.KubernetesInterface)
+	r.NotNil(api.CertmanagerInterface)
+	r.NotNil(api.GatewayInterface)
+	r.NotNil(api.DynamicInterface)
+
+	// Assert the client-side rate limits (QPS=50, Burst=100) are applied to the created client.
+	rateLimiter := api.CoreV1().RESTClient().GetRateLimiter()
+	r.NotNil(rateLimiter)
+	// With Burst=100 nearly the first 100 immediate TryAccept calls succeed, while with the
+	// client-go defaults (QPS=5, Burst=10) only ~10 would, so the check fails if the
+	// rate limits are not applied on the init path.
+	accepted := 0
+	for i := 0; i < 150; i++ {
+		if rateLimiter.TryAccept() {
+			accepted++
+		}
+	}
+	r.Greater(accepted, 50)
+}
+
+func TestInitInClusterClient_NotAvailable(t *testing.T) {
+	r := require.New(t)
+	// force the in-cluster lookup to fail even if the tests run inside a cluster
+	t.Setenv("KUBERNETES_SERVICE_HOST", "")
+	t.Setenv("KUBERNETES_SERVICE_PORT", "")
+	prepareEnv("kubernetes")
+	defer cleanUpEnv()
+
+	_, err := initInClusterClient()
+	r.Error(err)
+}
+
+func TestWithK8sClientRateLimits(t *testing.T) {
+	r := require.New(t)
+
+	config, err := withK8sClientRateLimits(&rest.Config{}, nil)
+	r.NoError(err)
+	r.Equal(float32(50), config.QPS)
+	r.Equal(100, config.Burst)
+
+	expectedErr := errors.New("test error")
+	config, err = withK8sClientRateLimits(nil, expectedErr)
+	r.Nil(config)
+	r.ErrorIs(err, expectedErr)
+}
 
 func init() {
 	serviceloader.Register(1, &security.DummyToken{})
